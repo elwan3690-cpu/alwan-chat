@@ -70,6 +70,8 @@ function showAuth(mode){
   </div></div>`;
   $('#tabIn').onclick=()=>showAuth('in');
   $('#tabNew').onclick=()=>showAuth('new');
+  const preCode=new URLSearchParams(location.search).get('invite');
+  if(preCode && isNew){ const c=$('#code'); if(c && !c.value) c.value=preCode.toUpperCase(); }
   const err=m=>{const e=$('#err'); e.textContent=m; e.classList.add('show');};
   $('#go').onclick=async()=>{
     const btn=$('#go'); btn.disabled=true;
@@ -350,7 +352,7 @@ function viewImage(src){
 setPersistence(auth, browserLocalPersistence).catch(()=>{});
 onAuthStateChanged(auth, async u=>{
   if(signingUp) return;
-  if(!u){ me=null; showAuth('in'); return; }
+  if(!u){ me=null; showAuth(new URLSearchParams(location.search).get('invite')?'new':'in'); return; }
   const snap=await getDoc(doc(db,'users',u.uid));
   if(!snap.exists()){ showAuth('new'); return; }
   me={id:u.uid,...snap.data()};
