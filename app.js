@@ -1,5 +1,5 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getAuth, setPersistence, browserLocalPersistence, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, getFirestore, doc, getDoc, setDoc, updateDoc, collection, query, where, orderBy, limitToLast, onSnapshot, serverTimestamp, arrayUnion, increment, writeBatch } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const firebaseConfig = {
@@ -327,6 +327,7 @@ function viewImage(src){
 }
 
 /* ================= BOOT ================= */
+setPersistence(auth, browserLocalPersistence).catch(()=>{});
 onAuthStateChanged(auth, async u=>{
   if(!u){ me=null; showAuth('in'); return; }
   const snap=await getDoc(doc(db,'users',u.uid));
