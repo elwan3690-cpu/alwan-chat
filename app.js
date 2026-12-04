@@ -37,6 +37,19 @@ function avatarHtml(u, cls){ const n=(u&&u.name)||'؟'; if(u&&u.photo) return '<
 function clearListeners(){ unsubs.forEach(u=>u()); unsubs=[]; }
 
 /* ================= AUTH ================= */
+function normPhone(v){
+  let d=(v||'').replace(/[^0-9]/g,'');
+  if(d.startsWith('0020')) d=d.slice(2);
+  if(d.startsWith('20')&&d.length===12) return '+'+d;
+  if(d.startsWith('0')&&d.length===11) return '+2'+d;
+  if(d.length===10&&d.startsWith('1')) return '+20'+d;
+  return null;
+}
+function loginEmail(id){
+  const ph=normPhone(id);
+  if(ph) return 'p'+ph.slice(1)+EMAIL_DOMAIN;
+  return id.toLowerCase()+EMAIL_DOMAIN;
+}
 function showAuth(mode){
   clearListeners();
   const isNew = mode==='new';
@@ -49,7 +62,7 @@ function showAuth(mode){
     </div>
     <div class="err" id="err"></div>
     <div class="field ${isNew?'':'hidden'}" id="fName"><label>اسمك (اللي هيبان للناس)</label><input id="name" maxlength="30" placeholder="مثال: محمد علوان"></div>
-    <div class="field"><label>اسم المستخدم</label><input id="username" dir="ltr" style="text-align:left" maxlength="20" placeholder="mohamed" autocomplete="username"><div class="hint">حروف إنجليزي صغيرة وأرقام بس، من غير مسافات</div></div>
+    <div class="field"><label id="idLabel">${isNew?'رقم موبايلك':'رقم الموبايل أو اسم المستخدم'}</label><input id="username" dir="ltr" style="text-align:left" maxlength="20" placeholder="010XXXXXXXX" inputmode="tel" autocomplete="username"><div class="hint" id="idHint">${isNew?'رقمك المصري، زي واتساب بالظبط':''}</div></div>
     <div class="field"><label>الرقم السري</label><input id="pin" dir="ltr" style="text-align:left" inputmode="numeric" maxlength="6" type="password" placeholder="6 أرقام"><div class="hint">٦ أرقام تفتكرهم - زي رمز الـ ATM</div></div>
     <div class="field ${isNew?'':'hidden'}" id="fCode"><label>كود الدعوة</label><input id="code" dir="ltr" style="text-align:left" maxlength="20" placeholder="ALWAN-XXXXXX"><div class="hint">الكود اللي صاحبك بعتهولك</div></div>
     <button class="btn" id="go">${isNew?'إنشاء الحساب':'دخول'}</button>
@@ -60,11 +73,14 @@ function showAuth(mode){
   $('#go').onclick=async()=>{
     const btn=$('#go'); btn.disabled=true;
     try{
-      const username=($('#username').value||'').trim().toLowerCase();
+      const rawId=($('#username').value||'').trim();
+      const phone=normPhone(rawId);
       const pin=($('#pin').value||'').trim();
-      if(!/^[a-z0-9_.]{3,20}$/.test(username)) throw {msg:'اسم المستخدم لازم يكون ٣ حروف إنجليزي على الأقل، من غير مسافات أو عربي'};
+      if(isNew && !phone) throw {msg:'اكتب رقم موبايل مصري صح (11 رقم يبدأ بـ 01)'};
+      if(!isNew && !phone && !/^[a-z0-9_.]{3,20}$/.test(rawId.toLowerCase())) throw {msg:'اكتب رقم موبايلك أو اسم المستخدم'};
       if(!/^\d{6}$/.test(pin)) throw {msg:'الرقم السري لازم يكون ٦ أرقام بالظبط'};
-      const email=username+EMAIL_DOMAIN;
+      const idKey=phone?phone.slice(1):rawId.toLowerCase();
+      const email=loginEmail(rawId);
       if(isNew){
         const name=($('#name').value||'').trim();
         const code=($('#code').value||'').trim().toUpperCase();
@@ -84,7 +100,7 @@ function showAuth(mode){
           const inv=await getDoc(iref);
           if(!inv.exists()||inv.data().used) throw {msg:'كود الدعوة ده مش صحيح أو اتستخدم قبل كده'};
           const b=writeBatch(db);
-          b.set(uref,{name,username,admin:inv.data().admin===true,blocked:false,inviteCode:code,createdAt:serverTimestamp(),lastSeen:serverTimestamp(),photo:''});
+          b.set(uref,{name,username:idKey,phone:phone||'',admin:inv.data().admin===true,blocked:false,inviteCode:code,createdAt:serverTimestamp(),lastSeen:serverTimestamp(),photo:''});
           b.update(iref,{used:true,usedBy:uid,usedAt:serverTimestamp()});
           await b.commit();
         }
@@ -129,7 +145,7 @@ function showHome(){
     <button class="iconbtn" id="outBtn" title="خروج">⎋</button>
   </div>
   <div class="list" id="list"><div class="empty">جاري التحميل…</div></div>`;
-  $('#outBtn').onclick=async()=>{ await signOut(auth); };
+  $('#outBtn').onclick=async()=>{ if(!confirm('متأكد إنك عايز تعمل خروج؟\nلو عملت خروج هتحتاج رقمك والرقم السري عشان ترجع.')) return; await signOut(auth); };
   $('#meBtn').onclick=()=>pickPhoto(async dataUrl=>{
     await updateDoc(doc(db,'users',me.id),{photo:dataUrl});
     toast('اتغيرت صورتك ✓');
