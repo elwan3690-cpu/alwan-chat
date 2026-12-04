@@ -107,12 +107,13 @@ function showAuth(mode){
           await b.commit();
         }
         const meSnap=await getDoc(doc(db,'users',cred.user.uid));
-        if(meSnap.exists()){ me={id:cred.user.uid,...meSnap.data()}; startPresence(); showHome(); }
+        if(meSnap.exists()){ signingUp=false; me={id:cred.user.uid,...meSnap.data()}; startPresence(); showHome(); }
       } else {
         let cred2;
         try{ cred2=await signInWithEmailAndPassword(auth,email,pin); }
         catch(e){ throw {msg:'اسم المستخدم أو الرقم السري غلط'}; }
         const meSnap=await getDoc(doc(db,'users',cred2.user.uid));
+        signingUp=false;
         if(meSnap.exists()){ me={id:cred2.user.uid,...meSnap.data()}; startPresence(); showHome(); }
         else showAuth('new');
       }
