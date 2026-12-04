@@ -206,7 +206,7 @@ async function makeInvite(){
 
 /* ================= PHOTO PICKER ================= */
 function pickPhoto(cb, maxDim){
-  const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*';
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.className='hidden-file'; inp.style.display='none'; document.body.appendChild(inp); inp.addEventListener('change',()=>setTimeout(()=>inp.remove(),4000));
   inp.onchange=()=>{
     const f=inp.files[0]; if(!f) return;
     const img=new Image();
