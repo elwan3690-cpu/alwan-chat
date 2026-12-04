@@ -226,11 +226,13 @@ function pickPhoto(cb, maxDim){
 }
 
 /* ================= CHAT ================= */
-function showChat(otherUid){
+async function showChat(otherUid){
   clearListeners();
   const other=allUsers[otherUid]||{id:otherUid,name:'...'};
   const cid='d_'+[me.id,otherUid].sort().join('_');
   openChat={cid,otherUid};
+  // ensure the conversation exists before attaching listeners (rules need it)
+  await setDoc(doc(db,'conversations',cid),{type:'direct',participants:[me.id,otherUid].sort(),createdAt:serverTimestamp()},{merge:true}).catch(()=>{});
   root.innerHTML=`
   <div class="chat-head">
     <button class="iconbtn" id="back">→</button>
