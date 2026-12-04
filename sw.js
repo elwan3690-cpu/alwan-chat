@@ -1,4 +1,4 @@
-const CACHE = 'alwan-v8';
+const CACHE = 'alwan-v9';
 const CORE = ['./', './index.html', './app.js', './style.css', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './icon-maskable.png', './icon-180.png', './favicon.png'];
 
