@@ -50,6 +50,7 @@ function loginEmail(id){
   if(ph) return 'p'+ph.slice(1)+EMAIL_DOMAIN;
   return id.toLowerCase()+EMAIL_DOMAIN;
 }
+let signingUp=false;
 function showAuth(mode){
   clearListeners();
   const isNew = mode==='new';
@@ -73,6 +74,7 @@ function showAuth(mode){
   $('#go').onclick=async()=>{
     const btn=$('#go'); btn.disabled=true;
     try{
+      signingUp=true;
       const rawId=($('#username').value||'').trim();
       const phone=normPhone(rawId);
       const pin=($('#pin').value||'').trim();
@@ -115,6 +117,7 @@ function showAuth(mode){
         else showAuth('new');
       }
     }catch(e){
+      signingUp=false;
       btn.disabled=false;
       err(e.msg || (e.code==='auth/wrong-password'||e.code==='auth/invalid-credential'?'الرقم السري غلط':e.code==='auth/network-request-failed'?'مفيش نت، جرب تاني':'حصلت مشكلة، جرب تاني'));
     }
@@ -345,6 +348,7 @@ function viewImage(src){
 /* ================= BOOT ================= */
 setPersistence(auth, browserLocalPersistence).catch(()=>{});
 onAuthStateChanged(auth, async u=>{
+  if(signingUp) return;
   if(!u){ me=null; showAuth('in'); return; }
   const snap=await getDoc(doc(db,'users',u.uid));
   if(!snap.exists()){ showAuth('new'); return; }
