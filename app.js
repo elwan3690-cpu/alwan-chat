@@ -115,12 +115,17 @@ function startPresence(){
 }
 
 /* ================= HOME ================= */
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;const b=document.getElementById('instBtn');if(b)b.style.display='';});
+window.addEventListener('appinstalled',()=>{deferredInstall=null;const b=document.getElementById('instBtn');if(b)b.remove();});
+const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 function showHome(){
   clearListeners();
   root.innerHTML=`
   <div class="topbar">
     <div class="me" id="meBtn" style="cursor:pointer">${avatarHtml(me)}<div><div class="nm">${esc(me.name)}</div><div class="st" dir="ltr" style="text-align:right">@${esc(me.username)}${me.admin?' • أدمن':''}</div></div></div>
     ${me.admin?'<button class="iconbtn" id="invBtn" title="دعوة جديدة">＋</button>':''}
+    ${isStandalone()?'':'<button class="iconbtn" id="instBtn" title="تثبيت التطبيق" style="font-size:13px;width:auto;padding:0 10px">⤓ تثبيت</button>'}
     <button class="iconbtn" id="outBtn" title="خروج">⎋</button>
   </div>
   <div class="list" id="list"><div class="empty">جاري التحميل…</div></div>`;
@@ -129,6 +134,10 @@ function showHome(){
     await updateDoc(doc(db,'users',me.id),{photo:dataUrl});
     toast('اتغيرت صورتك ✓');
   });
+  const instBtn=$('#instBtn'); if(instBtn) instBtn.onclick=async()=>{
+    if(deferredInstall){ deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall=null; }
+    else alert('عشان تثبّت علوان:\nاضغط على النقط التلاتة ⋮ فوق في كروم\nوبعدين "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية"');
+  };
   const invBtn=$('#invBtn'); if(invBtn) invBtn.onclick=makeInvite;
 
   unsubs.push(onSnapshot(collection(db,'users'), s=>{
