@@ -1,4 +1,4 @@
-const CACHE = 'alwan-v9';
+const CACHE = 'alwan-v10';
 const CORE = ['./', './index.html', './app.js', './style.css', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './icon-maskable.png', './icon-180.png', './favicon.png'];
 
@@ -18,7 +18,7 @@ self.addEventListener('fetch', e => {
         const cp = res.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); return res;
       })));
     } else {
-      e.respondWith(fetch(e.request).then(res => {
+      e.respondWith(fetch(e.request,{cache:'no-cache'}).then(res => {
         const cp = res.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); return res;
       }).catch(() => caches.match(e.request)));
     }
