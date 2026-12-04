@@ -1,5 +1,5 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import { getAuth, setPersistence, browserLocalPersistence, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getAuth, setPersistence, browserLocalPersistence, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, getFirestore, doc, getDoc, setDoc, updateDoc, collection, query, where, orderBy, limitToLast, onSnapshot, serverTimestamp, arrayUnion, increment, writeBatch } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const firebaseConfig = {
@@ -137,6 +137,32 @@ function startPresence(){
 }
 
 /* ================= HOME ================= */
+function showChangePin(){
+  const ov=document.createElement('div'); ov.className='viewer'; ov.style.flexDirection='column'; ov.style.gap='12px'; ov.style.padding='20px';
+  ov.innerHTML=`<div class="auth-card" style="max-width:340px;width:100%">
+    <h2 style="margin:0 0 10px">تغيير الرقم السري</h2>
+    <div class="err" id="cpErr"></div>
+    <div class="field"><label>الرقم السري الحالي</label><input id="cpOld" dir="ltr" style="text-align:left" inputmode="numeric" maxlength="6" type="password" placeholder="6 أرقام"></div>
+    <div class="field"><label>الرقم السري الجديد</label><input id="cpNew" dir="ltr" style="text-align:left" inputmode="numeric" maxlength="6" type="password" placeholder="6 أرقام"></div>
+    <div class="field"><label>تأكيد الجديد</label><input id="cpNew2" dir="ltr" style="text-align:left" inputmode="numeric" maxlength="6" type="password" placeholder="6 أرقام"></div>
+    <button class="btn" id="cpGo">حفظ</button>
+    <button class="btn" id="cpCancel" style="background:#666;margin-top:8px">إلغاء</button>
+  </div>`;
+  document.body.appendChild(ov);
+  const cerr=m=>{const e=ov.querySelector('#cpErr'); e.textContent=m; e.classList.add('show');};
+  ov.querySelector('#cpCancel').onclick=()=>ov.remove();
+  ov.querySelector('#cpGo').onclick=async()=>{
+    const oldP=ov.querySelector('#cpOld').value.trim(), n1=ov.querySelector('#cpNew').value.trim(), n2=ov.querySelector('#cpNew2').value.trim();
+    if(!/^\d{6}$/.test(n1)) return cerr('الرقم الجديد لازم يكون ٦ أرقام');
+    if(n1!==n2) return cerr('التأكيد مش مطابق للجديد');
+    try{
+      const cred=EmailAuthProvider.credential(auth.currentUser.email, oldP);
+      await reauthenticateWithCredential(auth.currentUser, cred);
+      await updatePassword(auth.currentUser, n1);
+      ov.remove(); toast('اتغير الرقم السري ✓');
+    }catch(e){ cerr(e.code==='auth/wrong-password'||e.code==='auth/invalid-credential'?'الرقم الحالي غلط':e.code==='auth/too-many-requests'?'محاولات كتير، استنى شوية':'حصلت مشكلة، جرب تاني'); }
+  };
+}
 let deferredInstall=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;const b=document.getElementById('instBtn');if(b)b.style.display='';});
 window.addEventListener('appinstalled',()=>{deferredInstall=null;const b=document.getElementById('instBtn');if(b)b.remove();});
@@ -147,6 +173,7 @@ function showHome(){
   <div class="topbar">
     <div class="me" id="meBtn" style="cursor:pointer">${avatarHtml(me)}<div><div class="nm">${esc(me.name)}</div><div class="st" dir="ltr" style="text-align:right">@${esc(me.username)}${me.admin?' • أدمن':''}</div></div></div>
     ${me.admin?'<button class="iconbtn" id="invBtn" title="دعوة جديدة">＋</button>':''}
+    <button class="iconbtn" id="pinBtn" title="تغيير الرقم السري">🔑</button>
     ${isStandalone()?'':'<button class="iconbtn" id="instBtn" title="تثبيت التطبيق" style="font-size:13px;width:auto;padding:0 10px">⤓ تثبيت</button>'}
     <button class="iconbtn" id="outBtn" title="خروج">⎋</button>
   </div>
@@ -156,6 +183,7 @@ function showHome(){
     await updateDoc(doc(db,'users',me.id),{photo:dataUrl});
     toast('اتغيرت صورتك ✓');
   });
+  $('#pinBtn').onclick=showChangePin;
   const instBtn=$('#instBtn'); if(instBtn) instBtn.onclick=async()=>{
     if(deferredInstall){ deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall=null; }
     else alert('عشان تثبّت علوان:\nاضغط على النقط التلاتة ⋮ فوق في كروم\nوبعدين "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية"');
