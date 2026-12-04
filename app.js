@@ -304,7 +304,7 @@ async function doSend(cid, otherUid, image){
   const msgRef=doc(collection(convRef,'messages'));
   const b=writeBatch(db);
   b.set(msgRef,{from:me.id,type:image?'image':'text',text:text||'',image:image||'',createdAt:serverTimestamp(),deliveredTo:[me.id],seenBy:[me.id],deleted:false});
-  b.set(convRef,{lastMessage:{id:msgRef.id,from:me.id,type:image?'image':'text',text:image?'':text.slice(0,80),at:serverTimestamp()},lastAt:serverTimestamp(),['unread.'+otherUid]:increment(1)},{merge:true});
+  b.set(convRef,{lastMessage:{id:msgRef.id,from:me.id,type:image?'image':'text',text:image?'':text.slice(0,80),at:serverTimestamp()},lastAt:serverTimestamp(),unread:{[otherUid]:increment(1)}},{merge:true});
   if(!image){ tx.value=''; tx.style.height='auto'; $('#send').disabled=true; }
   await b.commit();
   const msgsEl=$('#msgs'); if(msgsEl) msgsEl.scrollTop=msgsEl.scrollHeight;
