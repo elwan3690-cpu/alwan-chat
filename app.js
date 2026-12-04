@@ -88,9 +88,15 @@ function showAuth(mode){
           b.update(iref,{used:true,usedBy:uid,usedAt:serverTimestamp()});
           await b.commit();
         }
+        const meSnap=await getDoc(doc(db,'users',cred.user.uid));
+        if(meSnap.exists()){ me={id:cred.user.uid,...meSnap.data()}; startPresence(); showHome(); }
       } else {
-        try{ await signInWithEmailAndPassword(auth,email,pin); }
+        let cred2;
+        try{ cred2=await signInWithEmailAndPassword(auth,email,pin); }
         catch(e){ throw {msg:'اسم المستخدم أو الرقم السري غلط'}; }
+        const meSnap=await getDoc(doc(db,'users',cred2.user.uid));
+        if(meSnap.exists()){ me={id:cred2.user.uid,...meSnap.data()}; startPresence(); showHome(); }
+        else showAuth('new');
       }
     }catch(e){
       btn.disabled=false;
@@ -113,7 +119,7 @@ function showHome(){
   clearListeners();
   root.innerHTML=`
   <div class="topbar">
-    <div class="me" id="meBtn" style="cursor:pointer">${avatarHtml(me)}<div><div class="nm">${esc(me.name)}</div><div class="st">@${esc(me.username)}${me.admin?' • أدمن':''}</div></div></div>
+    <div class="me" id="meBtn" style="cursor:pointer">${avatarHtml(me)}<div><div class="nm">${esc(me.name)}</div><div class="st" dir="ltr" style="text-align:right">@${esc(me.username)}${me.admin?' • أدمن':''}</div></div></div>
     ${me.admin?'<button class="iconbtn" id="invBtn" title="دعوة جديدة">＋</button>':''}
     <button class="iconbtn" id="outBtn" title="خروج">⎋</button>
   </div>
@@ -168,7 +174,7 @@ function renderList(){
     html+='<div class="sect">كل الناس</div>';
     rest.sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar')).forEach(u=>{
       html+=`<div class="row" data-chat="${u.id}">${avatarHtml(u)}
-        <div class="txt"><div class="nm">${esc(u.name)}</div><div class="pv">@${esc(u.username)}</div></div>
+        <div class="txt"><div class="nm">${esc(u.name)}</div><div class="pv" dir="ltr" style="text-align:right">@${esc(u.username)}</div></div>
         ${isOnline(u)?'<span class="dot on"></span>':''}</div>`;
     });
   }
